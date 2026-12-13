@@ -1,0 +1,145 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-light-50 text-dark-900 font-sans antialiased;
+  }
+  h1, h2, h3, h4 {
+    @apply text-dark-900 font-semibold;
+  }
+  :focus-visible {
+    @apply outline-none ring-2 ring-brand-700 ring-offset-2 ring-offset-white;
+  }
+}
+
+@layer components {
+  .fb-container {
+    @apply mx-auto w-full max-w-7xl px-4 sm:px-8 lg:px-10;
+  }
+  .fb-card {
+    @apply rounded-3xl border border-light-200 bg-white shadow-card;
+  }
+  .fb-label {
+    @apply mb-1.5 block text-sm font-medium text-dark-900;
+  }
+  .fb-input {
+    @apply w-full rounded-xl border border-light-400 bg-white px-3.5 py-2.5 text-sm text-dark-900 placeholder:text-light-700 transition focus:border-brand-700 focus:ring-2 focus:ring-brand-300/40;
+  }
+  .fb-table {
+    @apply w-full min-w-full border-separate border-spacing-0 text-left text-sm;
+  }
+  .fb-table th {
+    @apply sticky top-0 z-10 bg-light-75/95 px-4 py-3 text-xs font-semibold uppercase tracking-wide text-light-900;
+  }
+  .fb-table td {
+    @apply border-t border-light-200 px-4 py-3.5 align-middle text-dark-900;
+  }
+  .fb-prose p {
+    @apply mb-3 leading-relaxed text-dark-700;
+  }
+
+  /* Bini typography utilities */
+  .type-hero {
+    font-family: 'Noto Sans Bengali', 'Manrope', ui-sans-serif, system-ui, sans-serif;
+    font-size: clamp(2rem, 5.2vw, 4.15rem);
+    line-height: 1.04;
+    font-weight: 600;
+    letter-spacing: -0.028em;
+    color: #0f0f0f;
+  }
+  .type-section {
+    font-family: 'Noto Sans Bengali', 'Manrope', ui-sans-serif, system-ui, sans-serif;
+    font-size: clamp(1.75rem, 3.2vw, 2.5rem);
+    line-height: 1.14;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    color: #0f0f0f;
+  }
+  .type-page {
+    font-family: 'Noto Sans Bengali', 'Manrope', ui-sans-serif, system-ui, sans-serif;
+    font-size: clamp(1.85rem, 3vw, 2.5rem);
+    line-height: 1.15;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    color: #0f0f0f;
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  .frosted {
+    background-color: rgba(255, 255, 255, 0.72);
+    backdrop-filter: blur(14px) saturate(160%);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+  }
+  .scrollbar-none {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Bini keyframes & interactive animations */
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-8px); }
+}
+@keyframes tab-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes card-in {
+  from { opacity: 0; transform: translateY(16px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes bar-grow {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+@keyframes finance-buddy-prompt {
+  0%, 21% { opacity: 1; filter: blur(0px); transform: translateY(0); }
+  24%, 97% { opacity: 0; filter: blur(3px); transform: translateY(3px); }
+  100% { opacity: 1; filter: blur(0px); transform: translateY(0); }
+}
+
+.animate-float {
+  animation: float 6s ease-in-out infinite;
+}
+.animate-tab-in {
+  animation: tab-in 0.25s ease-out both;
+}
+.animate-card-in {
+  animation: card-in 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.animate-bar-grow {
+  transform-origin: bottom;
+  animation: bar-grow 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.finance-buddy-prompts > span {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  animation: finance-buddy-prompt 12s infinite;
+}
+.finance-buddy-prompts > span:nth-child(2) { animation-delay: -9s; }
+.finance-buddy-prompts > span:nth-child(3) { animation-delay: -6s; }
+.finance-buddy-prompts > span:nth-child(4) { animation-delay: -3s; }
+
+.finance-buddy-fab {
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+.finance-buddy-fab:hover {
+  box-shadow: 0 4px 20px rgba(51, 198, 228, 0.45);
+  transform: translateY(-2px);
+}
+.finance-buddy-fab:active {
+  transform: scale(0.97);
+}

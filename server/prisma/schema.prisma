@@ -1,0 +1,497 @@
+// FundBridge — Prisma schema (MySQL)
+// Academic prototype. All monetary values are simulated.
+// Monetary columns use DECIMAL, never floating point.
+// Timestamps are stored in UTC.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------- identity
+
+enum Role {
+  INVESTOR
+  ORGANIZER
+  FUND_MANAGER
+  ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum VerificationStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+model User {
+  id           Int        @id @default(autoincrement())
+  name         String     @db.VarChar(120)
+  email        String     @unique @db.VarChar(190)
+  passwordHash String     @db.VarChar(255)
+  role         Role       @default(INVESTOR)
+  status       UserStatus @default(ACTIVE)
+  phone        String?    @db.VarChar(30)
+  locale       String     @default("en") @db.VarChar(8)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  investorProfile    InvestorProfile?
+  organizerProfile   OrganizerProfile?
+  fundManagerProfile FundManagerProfile?
+
+  contributions      Contribution[]
+  investmentRequests InvestmentRequest[]
+  watchlist          FundWatchlist[]
+  complaints         Complaint[]
+  notifications      Notification[]
+  chatSessions       ChatSession[]
+  transactions       TransactionEvent[]
+  uploadedDocuments  Document[]         @relation("DocumentUploader")
+  reviewedCampaigns  Campaign[]         @relation("CampaignReviewer")
+  campaignUpdates    CampaignUpdate[]
+  reviewedRequests   InvestmentRequest[] @relation("RequestReviewer")
+  auditLogs          AuditLog[]
+
+  @@index([role])
+  @@index([status])
+}
+
+model InvestorProfile {
+  id               Int                @id @default(autoincrement())
+  userId           Int                @unique
+  dateOfBirth      DateTime?          @db.Date
+  address          String?            @db.VarChar(255)
+  occupation       String?            @db.VarChar(120)
+  riskLevel        String?            @db.VarChar(30) // CONSERVATIVE | MODERATE | AGGRESSIVE
+  nidNumber        String?            @db.VarChar(30)
+  kycStatus        VerificationStatus @default(PENDING)
+  nomineeName      String?            @db.VarChar(120)
+  nomineeRelation  String?            @db.VarChar(60)
+  bankName         String?            @db.VarChar(120)
+  bankAccountLast4 String?            @db.VarChar(8)
+  boAccountNumber  String?            @db.VarChar(40)
+  boStatus         VerificationStatus @default(PENDING)
+  onboardingStep   Int                @default(1)
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model OrganizerProfile {
+  id                 Int                @id @default(autoincrement())
+  userId             Int                @unique
+  organizationName   String             @db.VarChar(160)
+  description        String?            @db.Text
+  verificationStatus VerificationStatus @default(PENDING)
+  contactEmail       String?            @db.VarChar(190)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  campaigns Campaign[]
+
+  @@index([verificationStatus])
+}
+
+model FundManagerProfile {
+  id          Int      @id @default(autoincrement())
+  userId      Int      @unique
+  amcId       Int
+  designation String?  @db.VarChar(120)
+  createdAt   DateTime @default(now())
+
+  user User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  amc  AssetManagementCompany @relation(fields: [amcId], references: [id])
+  funds Fund[]
+
+  @@index([amcId])
+}
+
+// ---------------------------------------------------------------- funds
+
+enum FundStatus {
+  ACTIVE
+  SUSPENDED
+  CLOSED
+}
+
+model AssetManagementCompany {
+  id              Int      @id @default(autoincrement())
+  name            String   @unique @db.VarChar(160)
+  shortCode       String?  @db.VarChar(20)
+  description     String?  @db.Text
+  website         String?  @db.VarChar(190)
+  custodian       String?  @db.VarChar(160)
+  accentColor     String?  @db.VarChar(20)
+  establishedYear Int?
+  createdAt       DateTime @default(now())
+
+  funds   Fund[]
+  managers FundManagerProfile[]
+}
+
+model Fund {
+  id             Int        @id @default(autoincrement())
+  code           String     @unique @db.VarChar(40)
+  name           String     @db.VarChar(190)
+  amcId          Int
+  managerId      Int?
+  category       String     @db.VarChar(60) // Equity, Fixed Income, Balanced, Money Market, Islamic ...
+  fundType       String     @db.VarChar(40) // OPEN_END | CLOSED_END
+  objective      String     @db.Text
+  riskLevel      String     @db.VarChar(30) // LOW | MODERATE | HIGH | VERY_HIGH
+  minInvestment  Decimal    @db.Decimal(14, 2)
+  expenseRatio   Decimal?   @db.Decimal(5, 2)
+  exitLoad       Decimal?   @db.Decimal(5, 2)
+  equityPct      Int?
+  bondsPct       Int?
+  cashPct        Int?
+  isFeatured     Boolean    @default(false)
+  aum            Decimal?   @db.Decimal(16, 2)
+  inceptionDate  DateTime?  @db.Date
+  disclosureDate DateTime?  @db.Date
+  status         FundStatus @default(ACTIVE)
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  amc        AssetManagementCompany @relation(fields: [amcId], references: [id])
+  manager    FundManagerProfile?    @relation(fields: [managerId], references: [id])
+  navHistory FundNavHistory[]
+  documents  Document[]
+  watchlists FundWatchlist[]
+  requests   InvestmentRequest[]
+  sessions   ChatSession[]
+
+  @@index([category])
+  @@index([status])
+  @@index([amcId])
+}
+
+model FundNavHistory {
+  id        Int      @id @default(autoincrement())
+  fundId    Int
+  navDate   DateTime @db.Date
+  nav       Decimal  @db.Decimal(12, 4)
+
+  fund Fund @relation(fields: [fundId], references: [id], onDelete: Cascade)
+
+  @@unique([fundId, navDate])
+  @@index([fundId, navDate])
+}
+
+model FundWatchlist {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  fundId    Int
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fund Fund @relation(fields: [fundId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, fundId])
+  @@index([userId])
+}
+
+// ---------------------------------------------------------------- documents
+
+enum DocumentType {
+  PROSPECTUS
+  FACT_SHEET
+  ANNUAL_REPORT
+  NAV_REPORT
+  CAMPAIGN_PROPOSAL
+  RISK_DISCLOSURE
+  FINANCIAL_STATEMENT
+  OTHER
+}
+
+model Document {
+  id           Int          @id @default(autoincrement())
+  uploadedById Int
+  fundId       Int?
+  campaignId   Int?
+  title        String       @db.VarChar(190)
+  type         DocumentType @default(OTHER)
+  fileName     String       @db.VarChar(255)
+  storedName   String       @unique @db.VarChar(255)
+  mimeType     String       @db.VarChar(120)
+  sizeBytes    Int
+  sourceDate   DateTime?    @db.Date
+  extractedText String?     @db.MediumText
+  createdAt    DateTime     @default(now())
+
+  uploadedBy User      @relation("DocumentUploader", fields: [uploadedById], references: [id])
+  fund       Fund?     @relation(fields: [fundId], references: [id], onDelete: Cascade)
+  campaign   Campaign? @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@index([fundId])
+  @@index([campaignId])
+}
+
+// ---------------------------------------------------------------- crowdfunding
+
+enum CampaignStatus {
+  DRAFT
+  SUBMITTED
+  UNDER_REVIEW
+  CHANGES_REQUESTED
+  APPROVED
+  REJECTED
+  OPEN
+  FUNDED
+  UNSUCCESSFUL
+  COMPLETED
+  SUSPENDED
+  CANCELLED
+}
+
+enum ContributionStatus {
+  CONFIRMED
+  REVERSED
+}
+
+model Campaign {
+  id              Int            @id @default(autoincrement())
+  organizerId     Int
+  title           String         @db.VarChar(190)
+  summary         String         @db.VarChar(400)
+  description     String         @db.Text
+  category        String         @db.VarChar(60)
+  targetAmount    Decimal        @db.Decimal(14, 2)
+  raisedAmount    Decimal        @default(0) @db.Decimal(14, 2)
+  currency        String         @default("BDT") @db.VarChar(8)
+  minContribution Decimal        @db.Decimal(14, 2)
+  maxContribution Decimal?       @db.Decimal(14, 2)
+  deadline        DateTime
+  useOfFunds      String         @db.Text
+  milestones      String?        @db.Text
+  riskDisclosure  String         @db.Text
+  status          CampaignStatus @default(DRAFT)
+  reviewNote      String?        @db.Text
+  submittedAt     DateTime?
+  reviewedAt      DateTime?
+  reviewedById    Int?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  organizer OrganizerProfile @relation(fields: [organizerId], references: [id])
+  reviewer  User?            @relation("CampaignReviewer", fields: [reviewedById], references: [id])
+  documents Document[]
+  updates   CampaignUpdate[]
+  contributions Contribution[]
+
+  @@index([status])
+  @@index([category])
+  @@index([deadline])
+  @@index([organizerId])
+}
+
+model CampaignUpdate {
+  id         Int      @id @default(autoincrement())
+  campaignId Int
+  authorId   Int
+  title      String   @db.VarChar(190)
+  body       String   @db.Text
+  createdAt  DateTime @default(now())
+
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  author   User     @relation(fields: [authorId], references: [id])
+
+  @@index([campaignId])
+}
+
+model Contribution {
+  id        Int      @id @default(autoincrement())
+  campaignId Int
+  investorId Int
+  amount    Decimal  @db.Decimal(14, 2)
+  status    ContributionStatus @default(CONFIRMED)
+  requestKey String  @unique @db.VarChar(80)
+  message   String?  @db.VarChar(500)
+  isSimulated Boolean @default(true)
+  createdAt DateTime @default(now())
+
+  campaign Campaign @relation(fields: [campaignId], references: [id])
+  investor User     @relation(fields: [investorId], references: [id])
+
+  @@index([campaignId])
+  @@index([investorId])
+}
+
+// ---------------------------------------------------------------- portfolio
+
+enum InvestmentType {
+  LUMP_SUM
+  SIP
+}
+
+enum RequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+model InvestmentRequest {
+  id         Int           @id @default(autoincrement())
+  userId     Int
+  fundId     Int
+  type       InvestmentType @default(LUMP_SUM)
+  amount     Decimal       @db.Decimal(14, 2)
+  units      Decimal?      @db.Decimal(18, 4)
+  navAtRequest Decimal?    @db.Decimal(12, 4)
+  status     RequestStatus @default(PENDING)
+  requestKey String        @unique @db.VarChar(80)
+  note       String?       @db.VarChar(500)
+  reviewNote String?       @db.VarChar(500)
+  reviewedById Int?
+  reviewedAt DateTime?
+  isSimulated Boolean      @default(true)
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  user     User @relation(fields: [userId], references: [id])
+  fund     Fund @relation(fields: [fundId], references: [id])
+  reviewer User? @relation("RequestReviewer", fields: [reviewedById], references: [id])
+
+  @@index([userId])
+  @@index([fundId])
+  @@index([status])
+}
+
+enum TransactionType {
+  INVESTMENT_REQUEST
+  INVESTMENT_SETTLED
+  CONTRIBUTION
+  CONTRIBUTION_REVERSED
+}
+
+model TransactionEvent {
+  id            Int             @id @default(autoincrement())
+  userId        Int
+  type          TransactionType
+  referenceType String          @db.VarChar(40)
+  referenceId   Int
+  amount        Decimal         @db.Decimal(14, 2)
+  description   String          @db.VarChar(255)
+  isSimulated   Boolean         @default(true)
+  createdAt     DateTime        @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([type])
+}
+
+// ---------------------------------------------------------------- platform
+
+enum ComplaintStatus {
+  OPEN
+  IN_REVIEW
+  RESOLVED
+  REJECTED
+}
+
+model Complaint {
+  id         Int             @id @default(autoincrement())
+  userId     Int
+  subject    String          @db.VarChar(190)
+  message    String          @db.Text
+  status     ComplaintStatus @default(OPEN)
+  resolution String?         @db.Text
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([status])
+}
+
+model Notification {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  title     String   @db.VarChar(190)
+  body      String   @db.VarChar(500)
+  link      String?  @db.VarChar(190)
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead])
+}
+
+model AuditLog {
+  id         Int      @id @default(autoincrement())
+  actorId    Int?
+  action     String   @db.VarChar(80)
+  targetType String   @db.VarChar(40)
+  targetId   String?  @db.VarChar(40)
+  outcome    String   @db.VarChar(20)
+  metadata   Json?
+  ipAddress  String?  @db.VarChar(60)
+  createdAt  DateTime @default(now())
+
+  actor User? @relation(fields: [actorId], references: [id])
+
+  @@index([action])
+  @@index([actorId])
+  @@index([createdAt])
+}
+
+// ---------------------------------------------------------------- AI
+
+enum ChatRole {
+  USER
+  ASSISTANT
+  SYSTEM
+}
+
+model ChatSession {
+  id         Int      @id @default(autoincrement())
+  userId     Int
+  title      String   @db.VarChar(190)
+  fundId     Int?
+  campaignId Int?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user     User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fund     Fund?         @relation(fields: [fundId], references: [id])
+  messages ChatMessage[]
+
+  @@index([userId])
+}
+
+model ChatMessage {
+  id        Int      @id @default(autoincrement())
+  sessionId Int
+  role      ChatRole
+  content   String   @db.Text
+  sources   Json?
+  createdAt DateTime @default(now())
+
+  session ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+}
+
+// ---------------------------------------------------------------- newsletter
+
+model NewsletterSubscriber {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique @db.VarChar(190)
+  source    String   @default("footer") @db.VarChar(40)
+  createdAt DateTime @default(now())
+}
+

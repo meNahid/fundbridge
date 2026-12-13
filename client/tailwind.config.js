@@ -1,0 +1,100 @@
+/** @type {import('tailwindcss').Config} */
+export default {
+  content: ['./index.html', './src/**/*.{js,jsx}'],
+  theme: {
+    extend: {
+      colors: {
+        // Exact Bini brand & surface palette
+        brand: {
+          50: '#ebf9fc',
+          100: '#c0edf7',
+          200: '#a1e5f3',
+          300: '#76d9ed',
+          400: '#5cd1e9',
+          500: '#33c6e4',
+          600: '#2eb4cf',
+          700: '#248da2',
+          800: '#1c6d7d',
+          900: '#155360',
+          DEFAULT: '#248da2',
+          dark: '#1c6d7d',
+          light: '#ebf9fc',
+        },
+        secondary: {
+          50: '#fffae6',
+          300: '#fddb54',
+          500: '#fcc900',
+          700: '#b38f00',
+          800: '#8b6f00',
+          900: '#6a5400',
+        },
+        light: {
+          50: '#fbfbfb',
+          75: '#f6f6f6',
+          100: '#f2f2f2',
+          200: '#ececec',
+          300: '#e4e4e4',
+          400: '#dedede',
+          500: '#d6d6d6',
+          700: '#989898',
+          900: '#5a5a5a',
+        },
+        dark: {
+          50: '#e9e9e9',
+          100: '#bbbbbb',
+          300: '#6c6c6c',
+          400: '#505050',
+          600: '#212121',
+          700: '#1a1a1a',
+          900: '#0f0f0f',
+        },
+        positive: {
+          50: '#ecfdf3',
+          DEFAULT: '#15803d',
+          700: '#14532d',
+        },
+        negative: {
+          50: '#fef2f2',
+          DEFAULT: '#b91c1c',
+          700: '#7f1d1d',
+        },
+        // Semantic aliases preserved for all existing workspace components
+        navy: '#0f0f0f',
+        teal: {
+          DEFAULT: '#248da2',
+          dark: '#155360',
+          light: '#ebf9fc',
+        },
+        canvas: '#fbfbfb',
+        surface: '#ffffff',
+        ink: '#0f0f0f',
+        muted: '#5a5a5a',
+        line: '#dedede',
+        danger: '#b91c1c',
+        warn: '#b38f00',
+        ok: '#15803d',
+      },
+      fontFamily: {
+        sans: ['"Noto Sans Bengali"', 'Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        display: ['"Noto Sans Bengali"', 'Outfit', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        hero: ['"Noto Sans Bengali"', 'Manrope', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+      },
+      backgroundImage: {
+        brandgradient: 'linear-gradient(120deg, #0f0f0f 0%, #155360 52%, #2eb4cf 100%)',
+        skyhero: 'linear-gradient(180deg, #cbeeff 0%, #e5f6fc 42%, #fbfbfb 100%)',
+      },
+      borderRadius: {
+        xl: '0.875rem',
+        '2xl': '1rem',
+        '3xl': '1.5rem',
+        '4xl': '2rem',
+      },
+      boxShadow: {
+        card: '0 2px 10px rgba(15, 15, 15, 0.04), 0 12px 32px -12px rgba(51, 198, 228, 0.18)',
+        halo: '0 4px 18px rgba(118, 217, 237, 0.45), 0 0 2px rgba(118, 217, 237, 0.35)',
+        plate: '0 10px 30px -10px rgba(15, 15, 15, 0.14)',
+      },
+    },
+  },
+  plugins: [],
+};

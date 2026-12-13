@@ -1,0 +1,15 @@
+{
+  "name": "fundbridge",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FundBridge — unified mutual fund and crowdfunding platform (academic prototype, simulation only)",
+  "scripts": {
+    "setup": "npm --prefix server install && npm --prefix client install",
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "test:server": "npm --prefix server test",
+    "build:client": "npm --prefix client run build",
+    "db:migrate": "npm --prefix server run prisma:deploy",
+    "db:seed": "npm --prefix server run seed"
+  }
+}
